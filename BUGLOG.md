@@ -2,7 +2,7 @@
 
 Permanent record of critical and high-severity article campaign bugs involving
 WordPress delivery and verification in this package. Bug IDs are shared with the
-[laravel-hexa-app-publish BUGLOG](https://github.com/mikeyperes/laravel-hexa-app-publish/blob/main/BUGLOG.md).
+Publish application's `BUGLOG.md`.
 
 ## WORDPRESS-AVATAR-003 — Setting one author photo cleared the whole site's cache
 
@@ -191,7 +191,7 @@ WordPress delivery and verification in this package. Bug IDs are shared with the
 ## CAMPAIGN-BUG-136 — The manifest probe hung on Cloudflare for every hosted site
 
 - **Severity:** High
-- **Status:** Fixed in 2.0.83, 2026-09-27 03:55:14 EST (with laravel-hexa-app-publish 18.27.0).
+- **Status:** Fixed in 2.0.83, 2026-09-27 03:55:14 EST (with Publish application release 18.27.0).
 - **Symptom:** Campaign rescans failed with "the manifest request failed" while
   the same site answered from the origin and from WP-CLI.
 - **Root cause:** the manifest was fetched over public HTTPS. Cloudflare does

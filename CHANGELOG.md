@@ -1,3 +1,7 @@
+## 2.12.6 - 2026-11-28 EST
+
+- Refer to the Publish application's bug log without embedding the application package name in shared WordPress files.
+
 ## 2.12.5 - 2026-11-28
 
 - Use the GitHub package for Laravel-side plugin commit lookups and archive downloads while retaining immutable archive verification.

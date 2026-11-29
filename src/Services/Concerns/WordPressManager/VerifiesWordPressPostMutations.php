@@ -56,8 +56,8 @@ $canonicalizeKsesField = static function (string $field, string $value, array $p
         return $value;
     }
 
-    // CRITICAL — see laravel-hexa-app-publish BUGLOG.md CAMPAIGN-BUG-013. SMP Publication
-    // Integration's Post Hygiene rewrites post_content on wp_insert_post_data with wp_kses
+    // CRITICAL — see the Publish application's BUGLOG.md CAMPAIGN-BUG-013.
+    // SMP Publication Integration's Post Hygiene rewrites post_content on wp_insert_post_data with wp_kses
     // (WordPress 7.1 stores attribute quotes as &apos;). Expect that exact rewrite instead of
     // rejecting the delivery; no other wp_insert_post_data callback is run here.
     global $wp_filter;
