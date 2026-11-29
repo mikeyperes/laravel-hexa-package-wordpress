@@ -4,12 +4,13 @@ namespace hexa_package_wordpress\Services;
 
 use hexa_core\Security\Archives\ArchiveSecurityPolicy;
 use hexa_core\Security\Http\OutboundHttpException;
-use hexa_core\Security\Http\SafeOutboundHttpClient;
+use hexa_package_github\Operations\GithubApi;
 use hexa_package_whm\Models\WhmServer;
 use hexa_package_wptoolkit\Services\WpToolkitService;
 use Illuminate\Support\Facades\Cache;
 use ZipArchive;
 
+/** Compares an installed WordPress plugin with its immutable repository archive. */
 class WordPressPluginIntegrityService
 {
     private const MAX_ARCHIVE_BYTES = 16777216;
@@ -22,9 +23,10 @@ class WordPressPluginIntegrityService
 
     private const MAX_PLUGIN_HEADER_BYTES = 8192;
 
+    /** Use the shared GitHub service for Laravel-side repository and archive reads. */
     public function __construct(
         protected WpToolkitService $wpToolkit,
-        protected SafeOutboundHttpClient $http,
+        protected GithubApi $github,
         protected ArchiveSecurityPolicy $archiveSecurity,
     ) {
     }
@@ -574,22 +576,11 @@ PHP;
         return $payload;
     }
 
+    /** Resolve a ref to an immutable commit and inspect its archive through the shared transport. */
     private function buildGithubManifest(string $repo, string $ref, ?string $mainFile): array
     {
         try {
-            $commit = $this->http->request(
-                'GET',
-                'https://api.github.com/repos/' . $repo . '/commits/' . rawurlencode($ref),
-                [
-                    'headers' => [
-                        'Accept' => 'application/vnd.github+json',
-                        'User-Agent' => 'HexaWordPressPluginIntegrity/1.0',
-                    ],
-                    'timeout' => 20,
-                    'max_bytes' => 1048576,
-                    'max_redirects' => 2,
-                ],
-            );
+            $commit = $this->github->commit($repo, $ref);
         } catch (OutboundHttpException $exception) {
             return ['success' => false, 'message' => 'GitHub commit lookup failed: '.$exception->failureCode().'.', 'manifest' => []];
         }
@@ -598,17 +589,8 @@ PHP;
             return ['success' => false, 'message' => 'GitHub did not return an immutable commit.', 'manifest' => []];
         }
 
-        $zipUrl = 'https://github.com/' . $repo . '/archive/' . $head . '.zip';
         try {
-            $response = $this->http->request('GET', $zipUrl, [
-                'headers' => [
-                    'Accept' => 'application/zip',
-                    'User-Agent' => 'HexaWordPressPluginIntegrity/1.0',
-                ],
-                'timeout' => 60,
-                'max_bytes' => self::MAX_ARCHIVE_BYTES,
-                'max_redirects' => 3,
-            ]);
+            $response = $this->github->archive($repo, $head, self::MAX_ARCHIVE_BYTES);
         } catch (OutboundHttpException $exception) {
             return [
                 'success' => false,
@@ -618,7 +600,10 @@ PHP;
             ];
         }
         if (!$response->successful()) {
-            return ['success' => false, 'message' => 'GitHub archive returned HTTP ' . $response->status(), 'manifest' => [], 'head' => $head];
+            // Summary: Return the archive server's response code in the integrity error.
+            // Issue: A rejected download called an undefined status() method and failed without a result.
+            // Solution: Read the shared outbound response's status property.
+            return ['success' => false, 'message' => 'GitHub archive returned HTTP ' . $response->status, 'manifest' => [], 'head' => $head];
         }
         $archiveBytes = strlen($response->body);
         if ($archiveBytes < 1 || $archiveBytes > self::MAX_ARCHIVE_BYTES) {

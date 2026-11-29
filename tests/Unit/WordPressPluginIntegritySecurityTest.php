@@ -7,6 +7,7 @@ use hexa_core\Security\Http\OutboundHttpRequest;
 use hexa_core\Security\Http\OutboundHttpResponse;
 use hexa_core\Security\Http\OutboundUrlGuard;
 use hexa_core\Security\Http\SafeOutboundHttpClient;
+use hexa_package_github\Operations\GithubApi;
 use hexa_package_whm\Models\WhmServer;
 use hexa_package_wordpress\Services\WordPressPluginIntegrityService;
 use hexa_package_wptoolkit\Services\WpToolkitService;
@@ -96,7 +97,7 @@ final class WordPressPluginIntegritySecurityTest extends TestCase
             ['path' => 'src/helper.php', 'sha256' => hash('sha256', $helper), 'bytes' => strlen($helper)],
         ], $result['manifest']);
         $this->assertSame('https://api.github.com/repos/owner/secure-plugin/commits/release%2F2.4', $httpRequests[0]->target->url);
-        $this->assertSame('https://github.com/owner/secure-plugin/archive/'.$sha.'.zip', $httpRequests[1]->target->url);
+        $this->assertSame('https://codeload.github.com/owner/secure-plugin/zip/'.$sha, $httpRequests[1]->target->url);
         $this->assertSame(1048576, $httpRequests[0]->maxResponseBytes);
         $this->assertSame(16777216, $httpRequests[1]->maxResponseBytes);
 
@@ -283,7 +284,7 @@ final class WordPressPluginIntegritySecurityTest extends TestCase
     private function service(WpToolkitService $toolkit, array $responses, array &$requests): WordPressPluginIntegrityService
     {
         $guard = new OutboundUrlGuard(static fn (string $host): array => match ($host) {
-            'api.github.com', 'github.com' => ['93.184.216.34'],
+            'api.github.com', 'codeload.github.com' => ['93.184.216.34'],
             default => [],
         });
         $http = new SafeOutboundHttpClient(
@@ -301,7 +302,7 @@ final class WordPressPluginIntegritySecurityTest extends TestCase
 
         return new WordPressPluginIntegrityService(
             $toolkit,
-            $http,
+            new GithubApi($http),
             new ArchiveSecurityPolicy(),
         );
     }

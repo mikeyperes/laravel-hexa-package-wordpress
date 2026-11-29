@@ -3,6 +3,8 @@
 WordPress site management and verified post delivery (WP Toolkit and REST
 transports) for HWS Laravel applications.
 
+Plugin integrity resolves GitHub commits and downloads archives through the GitHub package. WordPress verifies the inspected archive’s SHA-256 before applying an update.
+
 ## Author avatar delivery
 
 WP Toolkit photo pushes synchronize every active supported provider for the selected

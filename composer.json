@@ -2,10 +2,11 @@
     "name": "hexawebsystems/laravel-hexa-package-wordpress",
     "description": "WordPress - REST API connector for post management, site configuration, and remote content publishing.",
     "type": "library",
-    "version": "2.12.4",
+    "version": "2.12.5",
     "license": "proprietary",
     "require": {
         "php": "^8.2",
+        "hexawebsystems/laravel-hexa-package-github": "^1.3",
         "hexawebsystems/laravel-hexa-package-media": "*",
         "hexawebsystems/laravel-hexa-package-notion": "*",
         "hexawebsystems/laravel-hexa-package-user-roles": "*",

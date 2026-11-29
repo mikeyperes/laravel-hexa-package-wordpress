@@ -1,3 +1,7 @@
+## 2.12.5 - 2026-11-28
+
+- Use the GitHub package for Laravel-side plugin commit lookups and archive downloads while retaining immutable archive verification.
+
 ## 2.12.4 - 2026-11-18
 
 - WORDPRESS-AVATAR-006: Support One User Avatar alone or alongside other supported providers, including custom blog prefixes, verified photo readback and safe removal.
