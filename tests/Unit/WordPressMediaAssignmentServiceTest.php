@@ -532,6 +532,21 @@ final class FakeWordPressMediaManager extends WordPressManagerService
 
     public function evaluatePhp(array $target, string $php): array
     {
+        if (str_contains($php, "HEXA_AUTHOR_CACHE_PURGE:")) {
+            $this->cachePurgeCalls++;
+
+            return [
+                "success" => true,
+                "stdout" => "HEXA_AUTHOR_CACHE_PURGE:" . json_encode([
+                    "success" => true,
+                    "author_url" => "https://example.test/author/staff/",
+                    "actions" => ["clean_user_cache", "litespeed_purge_url"],
+                    "warnings" => [],
+                    "litespeed_detected" => true,
+                ]),
+            ];
+        }
+
         if (str_contains($php, "HEXA_POST_CACHE_PURGE:")) {
             $this->cachePurgeCalls++;
 

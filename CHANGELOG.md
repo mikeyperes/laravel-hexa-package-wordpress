@@ -1,3 +1,9 @@
+# Changelog
+
+## 2.12.7 - 2026-12-26
+
+- The tests follow three behaviors changed on purpose: an author photo clears only that author's cache (WORDPRESS-AVATAR-003), a photo whose sizes cannot be made fails (WORDPRESS-AVATAR-004), and a program sent to a site carries run receipts (WORDPRESS-EVAL-002). No change to the package's own code.
+
 ## 2.12.6 - 2026-11-28 EST
 
 - Refer to the Publish application's bug log without embedding the application package name in shared WordPress files.

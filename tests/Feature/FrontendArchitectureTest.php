@@ -188,7 +188,8 @@ class FrontendArchitectureTest extends TestCase
         $this->assertStringContainsString('hexa_rebuild_simple_avatar_sizes', $avatars);
         $this->assertStringContainsString('fully_transparent', $avatars);
         $this->assertStringContainsString('corrupt_sizes_regenerated_from_verified_source', $avatars);
-        $this->assertStringContainsString('verified_source_fallback_after_derivative_failure', $avatars);
+        // WORDPRESS-AVATAR-004: a photo whose sizes cannot be made fails; the full image is never passed off as them.
+        $this->assertStringNotContainsString('verified_source_fallback_after_derivative_failure', $avatars);
         $this->assertStringContainsString('avatar_runtime_warning', $avatars);
         $this->assertStringContainsString('$avatarIntegrity["cached_sizes"]', $avatars);
         $this->assertStringContainsString('$previousSimpleMediaId === $mediaId', $avatars);
@@ -199,7 +200,7 @@ class FrontendArchitectureTest extends TestCase
         $this->assertStringContainsString('"avatar_repair" => $avatarRepair', $avatars);
     }
 
-    public function test_user_avatar_destination_uses_the_shared_site_cache_purge_contract(): void
+    public function test_user_avatar_destination_clears_only_its_author_cache(): void
     {
         $root = dirname(__DIR__, 2);
         $destination = (string) file_get_contents(
@@ -208,7 +209,9 @@ class FrontendArchitectureTest extends TestCase
         $gateway = (string) file_get_contents($root . '/src/Media/WordPressMediaGateway.php');
 
         $this->assertStringContainsString('CacheAwareWordPressMediaDestination', $destination);
-        $this->assertStringContainsString('return $gateway->purgeSiteCache($target);', $destination);
+        // WORDPRESS-AVATAR-003: one author's photo never clears the whole site's cache.
+        $this->assertStringContainsString('return $gateway->purgeAuthorCache($target, $this->userId);', $destination);
+        $this->assertStringNotContainsString('purgeSiteCache', $destination);
         $this->assertStringContainsString('public function purgeSiteCache(array $target): array', $gateway);
         $this->assertStringContainsString('return $this->wordpress->purgeSiteCache($target);', $gateway);
     }

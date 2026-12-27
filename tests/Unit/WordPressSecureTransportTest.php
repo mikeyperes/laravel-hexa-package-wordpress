@@ -17,6 +17,7 @@ use hexa_package_wordpress\Services\WordPressHttpTransport;
 use hexa_package_wordpress\Services\WordPressManagerService;
 use hexa_package_wordpress\Services\WordPressMediaSourceService;
 use hexa_package_wordpress\Services\WordPressService;
+use hexa_package_wordpress\Tests\Support\AnswersWordPressEvaluations;
 use hexa_package_wptoolkit\Services\WpToolkitService;
 use Illuminate\Container\Container;
 use Illuminate\Foundation\Application;
@@ -27,8 +28,12 @@ use Illuminate\Validation\Factory as ValidatorFactory;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
+require_once __DIR__.'/../Support/AnswersWordPressEvaluations.php';
+
 class WordPressSecureTransportTest extends TestCase
 {
+    use AnswersWordPressEvaluations;
+
     private const PNG_1X1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 
     protected function setUp(): void
@@ -426,9 +431,9 @@ class WordPressSecureTransportTest extends TestCase
         $toolkit = $this->createMock(WpToolkitService::class);
         $toolkit->expects($this->once())
             ->method('wpCliEvalWithPlugins')
-            ->willReturn([
+            ->willReturnCallback(fn ($server, $installId, string $php): array => [
                 'success' => true,
-                'stdout' => 'HEXA_SITE_ICON:{"success":true,"site_icon_id":0,"site_icon_url":"","source":"none"}',
+                'stdout' => $this->completedOutput($php, 'HEXA_SITE_ICON:{"success":true,"site_icon_id":0,"site_icon_url":"","source":"none"}'),
             ]);
         $manager = new WordPressManagerService($toolkit, $this->service($transport));
         $server = new WhmServer;

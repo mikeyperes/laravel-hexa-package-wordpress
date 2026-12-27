@@ -3,15 +3,20 @@
 namespace Tests\Unit;
 
 use hexa_package_whm\Models\WhmServer;
+use hexa_package_wordpress\Tests\Support\AnswersWordPressEvaluations;
 use hexa_package_wordpress\Services\WordPressManagerService;
 use hexa_package_wordpress\Services\WordPressService;
 use hexa_package_wptoolkit\Services\WpToolkitService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
+require_once __DIR__.'/../Support/AnswersWordPressEvaluations.php';
+
 /** CAMPAIGN-BUG-136: one manifest reader; hosted sites answer in-process, never over Cloudflare. */
 class WordPressPublicationManifestTest extends TestCase
 {
+    use AnswersWordPressEvaluations;
+
     public function test_hosted_site_reads_the_manifest_in_process_without_http(): void
     {
         $manifest = ['schema_version' => 3, 'categories' => [['name' => 'Business']]];
@@ -67,15 +72,17 @@ class WordPressPublicationManifestTest extends TestCase
         $this->assertSame('invalid_url', $missing['state']);
     }
 
+    /** A manager whose hosted site runs the whole program and prints the given output. */
     private function hosted(string $stdout, ?WordPressService $rest = null): WordPressManagerService
     {
         $toolkit = $this->createMock(WpToolkitService::class);
         $toolkit->method('wpCliEvalWithPlugins')->willReturnCallback(function ($server, $installId, string $php) use ($stdout): array {
             $this->assertSame(17, $installId);
-            $this->assertStringContainsString('rest_do_request', $php);
-            $this->assertStringContainsString('/smpi/v1/publication-manifest', $php);
+            $program = $this->submittedProgram($php);
+            $this->assertStringContainsString('rest_do_request', $program);
+            $this->assertStringContainsString('/smpi/v1/publication-manifest', $program);
 
-            return ['success' => true, 'stdout' => $stdout, 'message' => '', 'exit_code' => 0];
+            return ['success' => true, 'stdout' => $this->completedOutput($php, $stdout), 'message' => '', 'exit_code' => 0];
         });
 
         return new class($toolkit, $rest ?? $this->createMock(WordPressService::class), new WhmServer()) extends WordPressManagerService
