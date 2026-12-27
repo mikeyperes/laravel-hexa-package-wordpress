@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.13.0 - 2026-12-27
+- Removed: `WordPressUserFieldMap`, the list of a journalist's fields. Only the Profiles package used it, and it holds the list since its version 3.16.0.
+- Before installing: an app with the Profiles package takes Profiles 3.16.0 or newer first. An older Profiles stops on the journalist pages without this class.
+
 ## 2.12.8 - 2026-12-27
 - Changed: `composer.json` declares Hexa Core `^11.4.246`, the lowest version that holds everything this package calls. It was used without being declared.
 

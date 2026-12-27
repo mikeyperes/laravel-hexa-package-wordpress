@@ -22,7 +22,6 @@ use hexa_package_wordpress\Services\WordPressPluginIntegrityService;
 use hexa_package_wordpress\Services\WordPressService;
 use hexa_package_wordpress\Services\WordPressUserDeletionService;
 use hexa_package_wordpress\Services\WordPressUserFieldBridgeService;
-use hexa_package_wordpress\Services\WordPressUserFieldMap;
 use Illuminate\Support\ServiceProvider;
 
 class WordPressServiceProvider extends ServiceProvider
@@ -46,7 +45,6 @@ class WordPressServiceProvider extends ServiceProvider
         $this->app->singleton(WordPressPluginIntegrityService::class);
         $this->app->singleton(WordPressUserFieldBridgeService::class);
         $this->app->singleton(WordPressUserDeletionService::class);
-        $this->app->singleton(WordPressUserFieldMap::class);
         $this->app->singleton(WordPressMediaOperationStore::class);
         $this->app->singleton(WordPressMediaGateway::class);
         $this->app->bind(WordPressMediaAssignmentService::class);
