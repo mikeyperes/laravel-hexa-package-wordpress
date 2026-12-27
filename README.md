@@ -1,23 +1,30 @@
-# Laravel Hexa Package — WordPress
+# laravel-hexa-package-wordpress
 
-WordPress site management and verified post delivery (WP Toolkit and REST
-transports) for HWS Laravel applications.
+Reads and writes WordPress sites: it remembers how each site is reached, delivers posts, media, people and fields, and proves each change by reading it back. It works over WP Toolkit, WordPress's own REST interface or the HWS Base Tools plugin. What to write, and whether it may be written, is decided by the caller.
 
-Plugin integrity resolves GitHub commits and downloads archives through the GitHub package. WordPress verifies the inspected archive’s SHA-256 before applying an update.
+## Identity
 
-## Author avatar delivery
+- Kind: Laravel package
+- Package slug: `wordpress`
+- Composer name: `hexawebsystems/laravel-hexa-package-wordpress`
+- PHP namespace: `hexa_package_wordpress`
+- Version: `2.12.7`
+- Installed on: Billing, Code, Publish
 
-WP Toolkit photo pushes synchronize every active supported provider for the selected
-user: WP User Avatars, Simple Local Avatars and One User Avatar, including sites
-running multiple providers. One User Avatar uses the active blog prefix and
-attachment ownership metadata; assignment and removal preserve shared images.
-Other recognized unsupported providers are refused explicitly. Existing WP User
-Avatars files are retained because another author may share them. Public
-verification reads get_avatar_url at 96 and 250 pixels and requires the assigned
-attachment or one of its derivatives, as well as image integrity. User profile
-reads preserve the rendered URL rather than substituting a saved metadata field.
+## Required packages and tools
 
-## WordPress connections
+- PHP `^8.2`.
+- `hexawebsystems/laravel-hexa-package-wptoolkit`, any version: sites on our own servers.
+- `hexawebsystems/laravel-hexa-package-whm`, any version: servers and hosting accounts.
+- `hexawebsystems/laravel-hexa-package-media`, any version: gets and checks images before an upload.
+- `hexawebsystems/laravel-hexa-package-github` `^1.3`: the released version and archive of a WordPress plugin.
+- `hexawebsystems/laravel-hexa-package-notion`, any version: a person's fields in Notion.
+- `hexawebsystems/laravel-hexa-package-user-roles`, any version: only administrators may open its pages.
+- Hexa Core: guarded web requests (`SafeOutboundHttpClient`, `OutboundUrlGuard`), encrypted credentials, the log of long jobs (`OperationLog`), safe archives, sign-in checks, documentation page and the package list. Not declared in `composer.json`.
+
+## Features
+
+### Connections
 
 `wordpress_connections` holds one row per WordPress site we can reach: its
 address, transport (`wptoolkit`, `rest` or `hws_base_tools`), WHM server,
@@ -49,7 +56,7 @@ address or install points the model at the matching connection instead of
 rewriting a shared one. Scopes: `whereSiteHost($url)`,
 `whereWordPressConnection(fn ($connection) => ...)`.
 
-### Connecting a site with WordPress's Authorize Application
+#### Connecting a site with WordPress's Authorize Application
 
 `wordpress:app-password <site> [--label=] [--app="Hexa PR Wire"]` remembers the
 site as a `rest` connection and prints its one-time
@@ -64,36 +71,34 @@ WordPress puts the password in the callback URL's query string, so the
 approving browser's history and the web server's access log hold it; use a
 trusted browser profile.
 
-## Person-to-page links
+### Working on a site
 
-Records that tie something of ours to one WordPress object (a journalist to a
-WordPress user, a verified profile to a WordPress post) use
-`Connections\Concerns\AttachesToWordPressObject`. The model names its site
-relation, object kind, id column, snapshot columns and sync columns in
-`wordpressAttachment()`, and gets `wordpressPullAttributes()`,
-`wordpressPushAttributes()`, `wordpressOutdatedAttributes()`,
-`wordpressRemovedAttributes()`, `markWordPressOutdated()`, `remoteSnapshot()`
-and `wordpressEditUrl()`. Every stored copy passes through
-`WordPressSnapshot::clean()`, which drops passwords, activation keys, login
-sessions and application-password hashes.
+`WordPressManagerService`, in `src/Services/WordPressManagerService.php`, is the entry point; its parts are in `src/Services/Concerns/WordPressManager`. Every call takes a target from the registry and works the same way over each transport.
 
-## Campaign bug log
+- Posts: `createPost()`, `updatePost()`, `getPost()`, `listPosts()`, `getPostSnapshot()`, `deletePost()`. A written post is read back and compared.
+- Media: `uploadMedia()`, `updateMedia()`, `renameMediaFile()`, `listMedia()`, `deleteMedia()`.
+- Categories and tags: `listTerms()`, `ensureTerms()`, `setPostTerms()`.
+- People: `listUsers()`, `createUser()`, `updateUser()`, `setUserRole()`, `getUserProfile()`, `setUserAvatar()`, `recreateUserWithUsername()`.
+- Fields and options: `getAcfValues()`, `updateAcfField()`, `updatePostMeta()`, `updateUserMeta()`, `getOption()`, `updateOption()`.
+- The site: `setSiteIcon()`, `purgeSiteCache()`, `inspectPlugin()`, `syncPluginFromGitHub()`, `generateLoginUrl()`, `connectionReport()`.
 
-[BUGLOG.md](BUGLOG.md) records every critical and high-severity delivery bug,
-its root cause and the code that fixed it. Read it before changing post
-mutation or verification code. Code marked `CRITICAL — see ... BUGLOG.md
-CAMPAIGN-BUG-NNN` must not be removed or simplified away. New critical bugs are
-logged there in the same commit as their patch.
+### Images where they belong
 
-## Verified PHP evaluation
+`WordPressMediaAssignmentService::assign($target, $input, $destination, $options)` uploads an image, or finds the same one already there, sets it, checks what the site shows, and puts the earlier one back when the check fails. The destinations are a post's featured image, a post's gallery field and a person's photo. Main file: `src/Media/WordPressMediaAssignmentService.php`.
 
-`WordPressManagerService::evaluatePhp` is the shared owner for plugin-loaded evaluation. Each submitted program has flushed begin/end receipts; a zero shell exit alone never proves execution. Receipts are removed from returned user output. Started or uncertain payloads are never replayed, preserving mutation safety.
+### Author photos
 
-One deliberate second route is allowed here: a native process that completes with exit 0 and entirely empty output did not reach the begin receipt. The shared evaluator then makes one WP Toolkit CLI attempt, recording `execution_route`, `native_exit_code`, `evaluation_started` and `evaluation_completed`. It never retries a partial payload, a nonzero native failure or an uncertain transport result. Consumers call this evaluator once and do not implement transport fallbacks.
+WP Toolkit photo pushes synchronize every active supported provider for the selected
+user: WP User Avatars, Simple Local Avatars and One User Avatar, including sites
+running multiple providers. One User Avatar uses the active blog prefix and
+attachment ownership metadata; assignment and removal preserve shared images.
+Other recognized unsupported providers are refused explicitly. Existing WP User
+Avatars files are retained because another author may share them. Public
+verification reads get_avatar_url at 96 and 250 pixels and requires the assigned
+attachment or one of its derivatives, as well as image integrity. User profile
+reads preserve the rendered URL rather than substituting a saved metadata field.
 
-Receipt matching is independent of transport boundary whitespace; only complete bound receipt lines are removed from caller output.
-
-## Author address changes
+### Author addresses
 
 `WordPressManagerService::changeAuthorSlug($target, $userId, $newSlug, $redirectFrom = [])`
 changes one author page address (`/author/<slug>/`, the user's `user_nicename`)
@@ -109,7 +114,28 @@ LiteSpeed; the site cache is never purged. Profiles calls it from
 
 Require active Simple Local Avatars, reject competing providers, never write legacy avatar keys, remove outgoing SLA derivatives on rollback and expose served photo URLs.
 
-## Publication context
+### Our records and their page
+
+Records that tie something of ours to one WordPress object (a journalist to a
+WordPress user, a verified profile to a WordPress post) use
+`Connections\Concerns\AttachesToWordPressObject`. The model names its site
+relation, object kind, id column, snapshot columns and sync columns in
+`wordpressAttachment()`, and gets `wordpressPullAttributes()`,
+`wordpressPushAttributes()`, `wordpressOutdatedAttributes()`,
+`wordpressRemovedAttributes()`, `markWordPressOutdated()`, `remoteSnapshot()`
+and `wordpressEditUrl()`. Every stored copy passes through
+`WordPressSnapshot::clean()`, which drops passwords, activation keys, login
+sessions and application-password hashes.
+
+### PHP on a site, with proof
+
+`WordPressManagerService::evaluatePhp` is the shared owner for plugin-loaded evaluation. Each submitted program has flushed begin/end receipts; a zero shell exit alone never proves execution. Receipts are removed from returned user output. Started or uncertain payloads are never replayed, preserving mutation safety.
+
+One deliberate second route is allowed here: a native process that completes with exit 0 and entirely empty output did not reach the begin receipt. The shared evaluator then makes one WP Toolkit CLI attempt, recording `execution_route`, `native_exit_code`, `evaluation_started` and `evaluation_completed`. It never retries a partial payload, a nonzero native failure or an uncertain transport result. Consumers call this evaluator once and do not implement transport fallbacks.
+
+Receipt matching is independent of transport boundary whitespace; only complete bound receipt lines are removed from caller output.
+
+### What a publication is about
 
 `PublicationContextService::inspect($target, true)` refreshes a site's context.
 HWS Base Tools Website Identity is the primary source: company mission maps to
@@ -122,3 +148,75 @@ The public `hws_site_identity()` read API supplies `company_details`; saved
 `founders`, independently of whether the website displays the section. An empty
 Founders list remains empty; no private WordPress user data is exported.
 Successful reads retain the existing 30-day cache and connection-report flow.
+
+### Plugins
+
+`WordPressPluginIntegrityService` compares an installed plugin with its GitHub release, file by file, and updates it only from an archive whose SHA-256 it checked. Main file: `src/Services/WordPressPluginIntegrityService.php`.
+
+### People and Notion
+
+`WordPressUserFieldBridgeService` compares a WordPress person with their Notion page and copies a field either way. `WordPressUserFieldMap` lists the fields. Main file: `src/Services/WordPressUserFieldBridgeService.php`.
+
+## How it is used
+
+These run through `web`, `auth`, `locked`, `system_lock`, `two_factor`, `role`, `EnsureAdminAccess`: a signed-in user whose role allows that route name:
+
+| Route | Name | What it does |
+| --- | --- | --- |
+| `GET /raw-wordpress` | `wordpress.index` | A page to try the package |
+| `POST /wordpress/acf/article-metadata` | `wordpress.acf.article-metadata` | The title and date of articles by their address |
+| `POST /wordpress/acf/education-metadata` | `wordpress.acf.education-metadata` | The details of schools |
+| `POST /wordpress/categories` | `wordpress.categories` | A site's categories |
+| `POST /wordpress/create-post` | `wordpress.create-post` | Creates a test post |
+| `GET /wordpress/media-operations/{operationId}` | `wordpress.media-operations.show` | How far an image upload is |
+| `POST /wordpress/tags` | `wordpress.tags` | A site's tags |
+| `POST /wordpress/test-connection` | `wordpress.test-connection` | Tests a site's connection |
+
+These run through `web`, `throttle:30,1`, with no sign-in:
+
+| Route | Name | What it does |
+| --- | --- | --- |
+| `GET /wordpress/app-password/callback/{state}` | `wordpress.app-password.callback` | Receives an Application Password from a site. Checks the one-time state, valid 30 minutes |
+
+Commands:
+
+- `wordpress:app-password <site> [--label=] [--app=] [--status]`: starts a site's authorization, or reports its connection without secrets.
+- `wordpress:post <site> --packet=<file.json> [--confirm]`: uploads photos and creates or updates one prepared post. Without `--confirm` it only checks the file and the site.
+
+## Settings
+
+It has no settings page. `config/wordpress.php` holds `version`. A site's Application Password or HWS key is kept encrypted by Core's credential store, one entry per connection.
+
+## Stored data
+
+- `wordpress_connections`: one row per site. The migration is in `database/migrations/`.
+
+Snapshots of posts, publication details and the progress of uploads are in the app's cache.
+
+## Extension points
+
+- `WordPressMediaDestination`: a new place for an image (`capture`, `assign`, `verify`, `rollback`).
+- `WordPressPostSnapshotExtension`, added with `WordPressPostSnapshotExtensionRegistry::register()`: adds a package's own details to a post's snapshot.
+- `UsesWordPressConnection` and `AttachesToWordPressObject`: for models that belong to a site or to something on it.
+
+## What it calls
+
+- The WordPress sites, and `en.wikipedia.org` for schools.
+- `WpToolkitService` of WP Toolkit, `HostingAccount` and `WhmServer` of WHM, `MediaAcquisitionPipeline` of Media, `GithubApi` of GitHub, and `NotionService` of Notion.
+- Hexa Core: `SafeOutboundHttpClient`, `OutboundUrlGuard`, `CredentialService`, `OperationLog`, `PackageAssetRegistry`, `PackageRegistryService` and `DocumentationService`.
+
+## Code layout
+
+- `src/Connections`, `src/Models`: how a site is reached.
+- `src/Services`: posts, people, plugins, login links and requests.
+- `src/Media`: images and where they go.
+- `src/Acf`: Advanced Custom Fields: their values and structures.
+- `src/Data`, `src/Contracts`: a post's data, and what others can add.
+- `src/Console`, `src/Http/Controllers`: commands and pages.
+- `BUGLOG.md`: every critical and high bug of post delivery, its cause and fix. Read it before changing how a post is written or checked. Code marked `CRITICAL` with an entry of it must not be removed or simplified. A new critical bug is logged in the same commit as its fix.
+
+## Tests
+
+Covered: posts and their proof, images and putting them back, author photos and addresses, connections and Application Passwords, PHP with proof, plugins, people and private addresses refused. No live request.
+
+Run from the application root: `php scripts/test-packages.php --package=laravel-hexa-package-wordpress`
