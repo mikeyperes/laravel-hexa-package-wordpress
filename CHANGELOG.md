@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.12.8 - 2026-12-27
+- Changed: `composer.json` declares Hexa Core `^11.4.246`, the lowest version that holds everything this package calls. It was used without being declared.
+
 ## 2.12.7 - 2026-12-26
 - Changed: The tests follow three behaviors changed on purpose: an author photo clears only that author's cache (WORDPRESS-AVATAR-003), a photo whose sizes cannot be made fails (WORDPRESS-AVATAR-004), and a program sent to a site carries run receipts (WORDPRESS-EVAL-002). No change to the package's own code.
 

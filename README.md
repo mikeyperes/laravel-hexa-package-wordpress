@@ -8,7 +8,7 @@ Reads and writes WordPress sites: it remembers how each site is reached, deliver
 - Package slug: `wordpress`
 - Composer name: `hexawebsystems/laravel-hexa-package-wordpress`
 - PHP namespace: `hexa_package_wordpress`
-- Version: `2.12.7`
+- Version: `2.12.8`
 - Installed on: Billing, Code, Publish
 
 ## Required packages and tools
@@ -20,7 +20,7 @@ Reads and writes WordPress sites: it remembers how each site is reached, deliver
 - `hexawebsystems/laravel-hexa-package-github` `^1.3`: the released version and archive of a WordPress plugin.
 - `hexawebsystems/laravel-hexa-package-notion`, any version: a person's fields in Notion.
 - `hexawebsystems/laravel-hexa-package-user-roles`, any version: only administrators may open its pages.
-- Hexa Core: guarded web requests (`SafeOutboundHttpClient`, `OutboundUrlGuard`), encrypted credentials, the log of long jobs (`OperationLog`), safe archives, sign-in checks, documentation page and the package list. Not declared in `composer.json`.
+- `hexawebsystems/laravel-hexa-core` `^11.4.246`: guarded web requests (`SafeOutboundHttpClient`, `OutboundUrlGuard`), encrypted credentials, the log of long jobs (`OperationLog`), safe archives, sign-in checks, documentation page and the package list.
 
 ## Features
 
