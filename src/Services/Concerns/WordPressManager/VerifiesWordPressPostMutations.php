@@ -67,11 +67,20 @@ $canonicalizeKsesField = static function (string $field, string $value, array $p
             if (is_array($function) && is_object($function[0])
                 && get_class($function[0]) === "smp_publication_integration\\Content\\PostHygiene"
                 && $function[1] === "sanitize_post_data") {
+                // Summary: predicts what Post Hygiene stores by calling it the way WordPress does.
+                // Issue: WordPress hands wp_insert_post_data callbacks slashed text. Post Hygiene 2.13.31
+                // unslashes, cleans and slashes again, so a call with plain text came back with a backslash
+                // before every quote and never matched the saved body: every article with a link failed with
+                // "post verification failed during staging: post_content" (309 in 30 days from 2026-12-09).
+                // Solution: slash the text going in and unslash the result, exactly as wp_insert_post() does
+                // around that hook. It holds for every plugin version, so no version check is needed.
+                // CRITICAL - see BUGLOG.md WORDPRESS-VERIFY-007.
+                // Test: test_post_hygiene_is_called_with_slashed_content_like_wordpress
                 $data = $function[0]->sanitize_post_data(
-                    ["post_content" => $value, "post_type" => (string) ($postContext["post_type"] ?? "post")],
+                    ["post_content" => wp_slash($value), "post_type" => (string) ($postContext["post_type"] ?? "post")],
                     ["ID" => (int) ($postContext["ID"] ?? 0)]
                 );
-                $value = (string) ($data["post_content"] ?? $value);
+                $value = isset($data["post_content"]) ? wp_unslash((string) $data["post_content"]) : $value;
             }
         }
     }

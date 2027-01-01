@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.13.1 - 2027-01-01
+- Fixed: the delivery check no longer fails every article that contains a link. The expected body is now predicted by calling the site's Post Hygiene the way WordPress does, with slashed text, and unslashing its answer (WORDPRESS-VERIFY-007).
+
 ## 2.13.0 - 2026-12-27
 - Removed: `WordPressUserFieldMap`, the list of a journalist's fields. Only the Profiles package used it, and it holds the list since its version 3.16.0.
 - Before installing: an app with the Profiles package takes Profiles 3.16.0 or newer first. An older Profiles stops on the journalist pages without this class.

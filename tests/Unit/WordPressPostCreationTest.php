@@ -13,24 +13,7 @@ class WordPressPostCreationTest extends TestCase
         $body = '<p><img alt="A printer\'s print head">Original text.</p>';
         $manager->updatePost([], 77, ['content' => $body, 'excerpt' => $body]);
 
-        $this->assertSame(1, preg_match('/\$canonicalizeKsesField = static function.*?^\};/ms', $manager->evaluatedPhp, $canonicalizer));
-        $this->assertSame(1, preg_match('/\$compare = static function.*?^\};/ms', $manager->evaluatedPhp, $comparator));
-
-        // Execute the generated closures with isolated WordPress function stubs.
-        // The stub models the attribute entity change that exposed the mismatch.
-        [$canonicalize, $compare] = eval(<<<'PHP'
-namespace Tests\Unit\WordPressKsesVerification;
-if (!function_exists(__NAMESPACE__ . '\\has_filter')) {
-    function has_filter($hook, $callback) {
-        return $GLOBALS['hexa_kses_verification_filters'][$hook][$callback] ?? false;
-    }
-    function wp_kses_post($value) {
-        return str_replace("'", "&apos;", $value);
-    }
-}
-$describe = static fn ($value) => $value;
-PHP
-            . $canonicalizer[0] . $comparator[0] . 'return [$canonicalizeKsesField, $compare];');
+        [$canonicalize, $compare] = $this->verificationClosures($manager->evaluatedPhp);
 
         try {
             foreach ([[false, false], [10, false], [false, 10], [0, 0]] as [$contentPriority, $excerptPriority]) {
@@ -54,6 +37,87 @@ PHP
         } finally {
             unset($GLOBALS['hexa_kses_verification_filters']);
         }
+    }
+
+    /**
+     * Guards WORDPRESS-VERIFY-007: Post Hygiene gets slashed text and its answer is unslashed,
+     * so the expected body equals what WordPress stores for an article with links.
+     */
+    public function test_post_hygiene_is_called_with_slashed_content_like_wordpress(): void
+    {
+        $manager = new FakeWordPressPostCreationManager(['success' => false]);
+        $body = '<p>Read <a href="https://example.com/a" title="A \'quoted\' title">the report</a>.</p>';
+        $manager->updatePost([], 77, ['content' => $body]);
+        [$canonicalize, $compare] = $this->verificationClosures($manager->evaluatedPhp);
+
+        // A stand-in for the site plugin that behaves like version 2.13.31: unslash, clean, slash again.
+        eval(<<<'PHP'
+namespace smp_publication_integration\Content {
+    if (!class_exists(PostHygiene::class, false)) {
+        class PostHygiene
+        {
+            public function sanitize_post_data(array $data, array $postarr): array
+            {
+                $clean = str_replace("'", "&apos;", stripslashes((string) $data["post_content"]));
+                $data["post_content"] = addslashes($clean);
+
+                return $data;
+            }
+        }
+    }
+}
+PHP);
+
+        $hygieneClass = 'smp_publication_integration\\Content\\PostHygiene';
+        $GLOBALS['hexa_kses_verification_filters'] = [];
+        $GLOBALS['wp_filter'] = ['wp_insert_post_data' => (object) [
+            'callbacks' => [20 => [['function' => [new $hygieneClass(), 'sanitize_post_data']]]],
+        ]];
+
+        try {
+            // What WordPress stores: the hook's slashed answer, unslashed again by wp_insert_post().
+            $stored = str_replace("'", '&apos;', $body);
+            $actual = $canonicalize('content', $body, ['post_type' => 'post', 'ID' => 77]);
+
+            $this->assertSame($stored, $actual);
+            $this->assertStringNotContainsString('\\"', $actual);
+            $this->assertSame([], $compare(['post_content' => $actual], ['post_content' => $stored], ['post_content'], [], false));
+        } finally {
+            unset($GLOBALS['hexa_kses_verification_filters'], $GLOBALS['wp_filter']);
+        }
+    }
+
+    /**
+     * Gives the two generated verification closures, run with stand-ins for the WordPress functions they call.
+     *
+     * @return array{0: \Closure, 1: \Closure}
+     */
+    private function verificationClosures(string $evaluatedPhp): array
+    {
+        $this->assertSame(1, preg_match('/\$canonicalizeKsesField = static function.*?^\};/ms', $evaluatedPhp, $canonicalizer));
+        $this->assertSame(1, preg_match('/\$compare = static function.*?^\};/ms', $evaluatedPhp, $comparator));
+
+        // The KSES stand-in models the attribute entity change that exposed the first mismatch;
+        // the slash stand-ins model wp_slash() and wp_unslash() on a plain string.
+        return eval(<<<'PHP'
+namespace Tests\Unit\WordPressKsesVerification;
+if (!function_exists(__NAMESPACE__ . '\\has_filter')) {
+    function has_filter($hook, $callback) {
+        return $GLOBALS['hexa_kses_verification_filters'][$hook][$callback] ?? false;
+    }
+    function wp_kses_post($value) {
+        return str_replace("'", "&apos;", $value);
+    }
+    function wp_slash($value) {
+        return addslashes($value);
+    }
+    function wp_unslash($value) {
+        return stripslashes($value);
+    }
+}
+$describe = static fn ($value) => $value;
+PHP
+            . $canonicalizer[0] . $comparator[0] . 'return [$canonicalizeKsesField, $compare];');
     }
 
     public function test_toolkit_create_stages_and_verifies_every_supplied_field(): void

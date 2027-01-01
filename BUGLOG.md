@@ -545,3 +545,13 @@ Severity: High. Consumers lacked an authoritative anonymous draft URL and substi
 - Root cause: provider detection explicitly classified One User Avatar as unsupported; its blog-prefixed attachment identity was absent from normalization.
 - Patch: detect its native runtime, synchronize the active blog's user_avatar and attachment ownership metadata, expose a normalized read payload, and verify its identity together with the rendered image. Removal clears only this user's metadata, preserving shared images.
 - Guard: WORDPRESS-AVATAR-006 comments in ManagesWordPressAvatars; existing assigned-image and pixel verification remain required. Extends WORDPRESS-AVATAR-001 and WORDPRESS-AVATAR-004 with explicit supported-provider behavior.
+
+## WORDPRESS-VERIFY-007 - The delivery check failed every article with a link
+
+- Severity: Critical
+- Symptom: "WordPress post verification failed during staging: post_content." on every article whose body holds a quote mark inside a tag, which is every article with a link. 309 failures in 30 days on 26 sites, first on 2026-12-09. Each article was delivered a second time and left as a draft.
+- Impact: finished articles were turned back into drafts and delivered twice; campaigns looked broken on every site at once.
+- Root cause: WordPress hands `wp_insert_post_data` callbacks slashed text. SMP Publication Integration's Post Hygiene (2.13.31) now unslashes, cleans and slashes again. The check called that callback with plain text, so the expected body came back with a backslash before every quote (5,346 bytes expected against 5,314 stored for post 261378 on seoforpublicfigures.com).
+- Patch: `$canonicalizeKsesField` in `VerifiesWordPressPostMutations` slashes the text it passes to `PostHygiene::sanitize_post_data` and unslashes the answer, exactly as `wp_insert_post()` does around that hook. No plugin version check: this is the real calling convention for every version.
+- Evidence: on seoforpublicfigures.com, five stored posts with links: the old prediction matched 0 of 5, the new one 5 of 5 byte for byte.
+- Guard: the WORDPRESS-VERIFY-007 comment at the call, and `test_post_hygiene_is_called_with_slashed_content_like_wordpress`. Extends the Publish application's CAMPAIGN-BUG-013.

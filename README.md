@@ -8,7 +8,7 @@ Reads and writes WordPress sites: it remembers how each site is reached, deliver
 - Package slug: `wordpress`
 - Composer name: `hexawebsystems/laravel-hexa-package-wordpress`
 - PHP namespace: `hexa_package_wordpress`
-- Version: `2.13.0`
+- Version: `2.13.1`
 - Installed on: Billing, Code, Publish
 
 ## Required packages and tools
